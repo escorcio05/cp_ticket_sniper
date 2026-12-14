@@ -1,6 +1,6 @@
 # Plano do Projeto: Bot Sniper CP (Passe Ferroviário Verde — Bloqueio de 15 Minutos)
 
-Bot modular em Python + Playwright para tentar continuamente entrar na página de compra de um comboio específico esgotado na `cp.pt` (capturando lugares libertados por reembolso) e disparar uma notificação urgente para o telemóvel via `ntfy.sh` assim que conseguir entrar e bloquear o lugar durante 15 minutos.
+Bot modular em Python + Playwright para tentar continuamente entrar na página de compra de um comboio específico esgotado na `cp.pt` (capturando lugares libertados por reembolso) e disparar alertas urgentes via **Telegram**, **ntfy.sh** e **desktop** assim que conseguir entrar e bloquear o lugar durante 15 minutos.
 
 ## Fluxo Real Validado na `cp.pt`
 
@@ -12,8 +12,8 @@ Bot modular em Python + Playwright para tentar continuamente entrar na página d
    - **Passo 3**: No modal *Preferências de viagem*, marcar a checkbox **Confirmo que:**.
    - **Passo 4**: Clicar em **Avançar para compra**.
 4. Avaliar a resposta:
-   - **Esgotado (`WS:RES:9XX|116`)**: fecha o alerta vermelho, aguarda intervalo aleatório com jitter (`POLL_MIN_SECONDS`–`POLL_MAX_SECONDS`) e repete infinitamente.
-   - **Entrou na página seguinte (SUCESSO)**: o lugar fica bloqueado por **15 minutos** na sessão do browser! O bot guarda screenshot, envia notificação **urgente** via `ntfy.sh` e **mantém o browser aberto** nessa página para o utilizador concluir manualmente com o Passe Ferroviário Verde.
+   - **Esgotado (`WS:RES:9XX|116`)**: fecha o alerta vermelho, aguarda intervalo aleatório com jitter (`POLL_MIN_SECONDS`–`POLL_MAX_SECONDS`) e repete infinitamente (com backoff automático caso a API devolva HTTP `429`/`503`).
+   - **Entrou na página seguinte (SUCESSO)**: o lugar fica bloqueado por **15 minutos** na sessão do browser! O bot restaura a janela do browser (que corre minimizada em segundo plano sem roubar foco), guarda screenshot, envia notificação **urgente** via Telegram / `ntfy.sh` + alerta sonoro no PC, e **mantém o browser aberto** nessa página para o utilizador concluir manualmente com o Passe Ferroviário Verde.
 
 ## Arquitetura do Projeto
 
@@ -38,5 +38,5 @@ bot_bilhete_cp/
 - [x] **Fase 1 — Setup e Notificações** (`config.py`, `notifier.py`, `.venv`, Playwright Chromium, teste real `ntfy.sh`).
 - [x] **Fase 2 — Sessão Persistente** (`login_setup.py` e `auth.json` autenticado na conta `myCP`).
 - [x] **Fase 0 — Mapeamento do Fluxo Real** (URL `/pt/resultado-pesquisa`, 4 botões/passos e erro `WS:RES:9XX|116`).
-- [x] **Fase 3/4 — Motor Sniper (`monitor.py`)**: executar os 4 cliques, tratar banner de cookies, botão de chat sobreposto, alerta `WS:RES:9XX|116` e deteção fiável de entrada na página seguinte.
-- [x] **Fase 5 — Orquestrador Resiliente (`main.py`)**: loop infinito com jitter, argumentos CLI (`--url`, `--time`, `--service`), recuperação de erros com screenshot + `ntfy`, notificação `urgent` no sucesso e manutenção do browser aberto durante os 15 minutos.
+- [x] **Fase 3/4 — Motor de Monitorização (`monitor.py`)**: resolução automática de estações (`/stations`), matching imune a atrasos pelo número do comboio (`/journeys`), cliques DOM sem roubar foco em janela minimizada, deteção de `WS:RES:9XX|116`, HTTP `429`/`503` e entrada na página seguinte.
+- [x] **Fase 5 — Orquestrador Resiliente (`main.py`)**: loop infinito com jitter, backoff automático de rate-limit, argumentos CLI (`--origin`, `--dest`, `--date`, `--train`), alertas via Telegram / `ntfy.sh` / desktop e restauro automático do browser durante os 15 minutos.
