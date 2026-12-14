@@ -1,0 +1,16 @@
+# Ambiente virtual Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Credenciais e sessão (NUNCA versionar)
+.env
+auth.json
+phase0_capture.json
+
+# Screenshots e logs gerados pelo bot
+screenshots/
+*.png
+*.log
